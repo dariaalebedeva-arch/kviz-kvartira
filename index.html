@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Какая квартира вам подходит — квиз</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0c1118;
+      --bg-card: rgba(18, 26, 38, 0.72);
+      --bg-card-solid: #121a26;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f0f3f7;
+      --text-muted: #8b97a8;
+      --accent: #c9a962;
+      --accent-soft: rgba(201, 169, 98, 0.15);
+      --accent-glow: rgba(201, 169, 98, 0.35);
+      --success: #6ee7b7;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      --font-sans: "Manrope", system-ui, sans-serif;
+      --font-display: "Playfair Display", Georgia, serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 120% 80% at 10% -20%, rgba(201, 169, 98, 0.12), transparent 50%),
+        radial-gradient(ellipse 80% 60% at 100% 50%, rgba(56, 189, 248, 0.06), transparent 45%),
+        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(201, 169, 98, 0.08), transparent 40%),
+        var(--bg-deep);
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.035;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: clamp(1rem, 4vw, 2rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: clamp(1.5rem, 5vw, 2.25rem);
+      animation: fadeUp 0.55s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+
+    .badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 6vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .lead {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .trust-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .trust-line span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 1rem 1.5rem;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d4b56e 0%, #a88940 100%);
+      color: #1a1508;
+      box-shadow: 0 8px 32px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 12px 40px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-top: 0.75rem;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    a.btn-secondary {
+      text-decoration: none;
+      display: inline-flex;
+    }
+
+    #btn-retry {
+      margin-top: 0.5rem;
+    }
+
+    .btn svg { flex-shrink: 0; }
+
+    /* Quiz */
+    .quiz-header {
+      margin-bottom: 1.25rem;
+    }
+
+    .quiz-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .progress-wrap {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #a88940, #e8d5a0);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .question-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      line-height: 1.45;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 1rem 1.1rem;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+
+    .option:hover {
+      border-color: rgba(201, 169, 98, 0.4);
+      background: var(--accent-soft);
+    }
+
+    .option:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .option:active { transform: scale(0.99); }
+
+    .quiz-illu-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 200px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1.15rem;
+      border: 1px solid var(--border);
+      background: #0a0e14;
+    }
+
+    .quiz-illu-wrap svg.dream-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .quiz-illu-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 50%, rgba(12, 17, 24, 0.35) 100%);
+    }
+
+    .dream-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 120px;
+    }
+
+    .dream-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0.5rem;
+      z-index: 4;
+      padding: 0 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-align: center;
+      color: rgba(240, 243, 247, 0.88);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.65);
+      line-height: 1.35;
+      pointer-events: none;
+    }
+
+    .dream-frame {
+      position: absolute;
+      inset: 0;
+    }
+
+    .dream-mist {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 85% 70% at 50% 42%, rgba(12, 17, 24, 0) 0%, rgba(12, 17, 24, 0.55) 55%, rgba(12, 17, 24, 0.88) 100%),
+        radial-gradient(circle at 30% 20%, rgba(201, 169, 98, 0.08), transparent 45%);
+      transition: opacity 0.65s ease;
+      pointer-events: none;
+    }
+
+    .dream-wrap--complete .dream-mist {
+      opacity: 0.06 !important;
+    }
+
+    .dream-wrap--complete .dream-frame::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      box-shadow: inset 0 0 40px rgba(201, 169, 98, 0.15);
+      pointer-events: none;
+      z-index: 3;
+      animation: dreamShine 2.2s ease-in-out infinite;
+    }
+
+    @keyframes dreamShine {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    .dream-layer {
+      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), filter 0.65s ease;
+      opacity: 0.06;
+      filter: blur(5px);
+    }
+
+    .dream-layer.is-on {
+      opacity: 1;
+      filter: blur(0);
+    }
+
+    .dream-layer.dream-pulse {
+      animation: dreamLayerPop 0.85s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+    }
+
+    @keyframes dreamLayerPop {
+      0% { opacity: 0.15; filter: blur(4px); }
+      40% { opacity: 1; filter: blur(0); }
+      100% { opacity: 1; filter: blur(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dream-layer,
+      .dream-mist {
+        transition: none !important;
+      }
+      .dream-layer.dream-pulse {
+        animation: none !important;
+      }
+      .dream-wrap--complete .dream-frame::after {
+        animation: none !important;
+      }
+    }
+
+    .quiz-nav {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.85rem;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .btn-back:hover {
+      color: var(--text);
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .btn-back:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-back:not(:disabled):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Result */
+    .result-hero {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 220px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      background: #0a0e14;
+    }
+
+    .result-hero .dream-inner {
+      min-height: 140px;
+    }
+
+    .result-hero .dream-label {
+      font-size: 0.78rem;
+    }
+
+    .result-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid rgba(201, 169, 98, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .result-title {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      line-height: 1.25;
+    }
+
+    .result-desc {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-dream {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.25rem;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(201, 169, 98, 0.1), rgba(56, 189, 248, 0.06));
+      border: 1px solid rgba(201, 169, 98, 0.2);
+    }
+
+    .result-dream strong {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    .result-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      background: rgba(110, 231, 183, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(110, 231, 183, 0.25);
+    }
+
+    .legal-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .legal-note strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .footer-mini {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+      opacity: 0.8;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (min-width: 480px) {
+      .options { gap: 0.75rem; }
+      .option { padding: 1.05rem 1.2rem; font-size: 0.92rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <main class="app">
+    <!-- Старт -->
+    <section id="screen-start" class="panel" aria-labelledby="start-heading">
+      <p class="badge">Новосибирск · онлайн</p>
+      <h1 id="start-heading">Какая квартира вам <em>подходит</em></h1>
+      <p class="lead">
+        Короткий квиз по вашим приоритетам: бюджет, район, семья и сроки.
+        В конце — персональный вариант из нескольких типов жилья и честные следующие шаги.
+      </p>
+      <div class="trust-line">
+        <span>Сделки по городу и удалённо</span>
+        <span>Юр. сопровождение</span>
+        <span>Высшее юр. образование</span>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-start">
+        Начать квиз
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </section>
+
+    <!-- Вопросы -->
+    <section id="screen-quiz" class="panel hidden" aria-live="polite">
+      <div class="quiz-header">
+        <p class="quiz-title" id="quiz-step-label">Вопрос</p>
+        <div class="progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-root">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progress-text">1 из 12</span>
+          <span id="progress-pct">0%</span>
+        </div>
+      </div>
+      <div class="quiz-illu-wrap dream-wrap" id="quiz-illu" aria-hidden="true"></div>
+      <p class="question-text" id="question-text"></p>
+      <div class="options" id="options-root" role="group" aria-labelledby="question-text"></div>
+      <div class="quiz-nav">
+        <button type="button" class="btn-back" id="btn-back" disabled>← Изменить предыдущий ответ</button>
+      </div>
+    </section>
+
+    <!-- Результат -->
+    <section id="screen-result" class="panel hidden" aria-labelledby="result-title">
+      <div class="result-hero" id="result-hero" aria-hidden="true"></div>
+      <div class="result-icon" id="result-icon" aria-hidden="true"></div>
+      <h2 class="result-title" id="result-title"></h2>
+      <p class="result-desc" id="result-desc"></p>
+      <p class="result-dream hidden" id="result-dream"></p>
+      <div class="result-tags" id="result-tags"></div>
+      <p class="legal-note" id="result-legal"></p>
+      <a class="btn btn-primary" id="btn-cta" href="#">
+        Получить консультацию
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </a>
+      <a class="btn btn-secondary" id="btn-details" href="#">Узнать подробности</a>
+      <button type="button" class="btn btn-secondary" id="btn-retry">Пройти ещё раз</button>
+      <p class="footer-mini">Подбор и сделки в Новосибирске · дистанционное оформление при необходимости</p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      /**
+       * @typedef {{ id: string; label: string; scores?: Partial<Record<string, number>>; meta?: Record<string, string | boolean> }} Answer
+       * @typedef {{ id: string; text: string; answers: Answer[] }} Question
+       */
+
+      /** @type {Question[]} */
+      const QUESTIONS = [
+        {
+          id: "q1",
+          text: "Какой у вас ориентир по бюджету на покупку квартиры?",
+          answers: [
+            { id: "a", label: "До 5–6 млн — ищу максимум рациональности", scores: { compact: 3, family: 1, newbuild: 1 } },
+            { id: "b", label: "6–10 млн — баланс площади и локации", scores: { family: 2, newbuild: 2, center: 1 } },
+            { id: "c", label: "10–15 млн — хочу комфорт и запас по качеству", scores: { newbuild: 2, center: 2, premium: 2 } },
+            { id: "d", label: "15+ млн или индивидуальный запрос", scores: { premium: 4, center: 2, newbuild: 1 } },
+          ],
+        },
+        {
+          id: "q2",
+          text: "Кто будет жить в квартире в первую очередь?",
+          answers: [
+            { id: "a", label: "Один(а) или пара без детей", scores: { compact: 3, center: 2, premium: 1 } },
+            { id: "b", label: "Семья с одним ребёнком", scores: { family: 3, newbuild: 2 } },
+            { id: "c", label: "Семья с двумя детьми и более", scores: { family: 4, newbuild: 2 } },
+            { id: "d", label: "Покупка под сдачу / инвестиция", scores: { compact: 2, newbuild: 3, center: 1 } },
+          ],
+        },
+        {
+          id: "q3",
+          text: "Что для вас важнее в локации?",
+          answers: [
+            { id: "a", label: "Центр и событийная инфраструктура", scores: { center: 4, premium: 1 } },
+            { id: "b", label: "Тихий спальный район, парки, школы рядом", scores: { family: 3, newbuild: 1 } },
+            { id: "c", label: "Новый жилой комплекс: двор, охрана, детские площадки", scores: { newbuild: 4, family: 1 } },
+            { id: "d", label: "Близко к работе / учёбе — конкретная точка на карте", scores: { center: 1, family: 1, newbuild: 1, compact: 2 } },
+          ],
+        },
+        {
+          id: "q4",
+          text: "Новостройка или вторичный рынок?",
+          answers: [
+            { id: "a", label: "Предпочитаю новостройку", scores: { newbuild: 4 } },
+            { id: "b", label: "Рассматриваю вторичку, если объект «в точку»", scores: { center: 2, family: 2, premium: 1 } },
+            { id: "c", label: "Без жёстких рамок — важнее юридическая чистота и цена", scores: { family: 1, compact: 2, center: 1, newbuild: 1 } },
+            { id: "d", label: "Нужна экспертная оценка обоих вариантов", scores: { newbuild: 1, center: 1, family: 1, premium: 1 } },
+          ],
+        },
+        {
+          id: "q5",
+          text: "Какие сроки покупки реалистичны для вас?",
+          answers: [
+            { id: "a", label: "В ближайшие 1–2 месяца", scores: { center: 1, compact: 1, family: 1, newbuild: 1, premium: 1 } },
+            { id: "b", label: "3–6 месяцев", scores: { newbuild: 2, family: 2 } },
+            { id: "c", label: "В течение года", scores: { newbuild: 2, premium: 1 } },
+            { id: "d", label: "Пока присматриваюсь, без жёсткого дедлайна", scores: { compact: 1, center: 1 } },
+          ],
+        },
+        {
+          id: "q6",
+          text: "Нужна ли ипотека или рассрочка от застройщика?",
+          answers: [
+            { id: "a", label: "Да, ипотека — ключевой инструмент", scores: { newbuild: 3, family: 1 } },
+            { id: "b", label: "Возможна рассрочка / trade-in от застройщика", scores: { newbuild: 3 } },
+            { id: "c", label: "Нет, собственные средства", scores: { premium: 2, center: 2 } },
+            { id: "d", label: "Нужна консультация по всем схемам", scores: { family: 1, newbuild: 1 } },
+          ],
+        },
+        {
+          id: "q7pets",
+          text: "Есть ли домашние животные, которые повлияют на выбор квартиры и района?",
+          answers: [
+            { id: "a", label: "Нет, без питомцев или это не влияет на подбор", meta: { petType: "none" } },
+            { id: "b", label: "Собака — нужны площадки для выгула и зоомагазины рядом", meta: { petType: "dog" }, scores: { family: 1, newbuild: 1 } },
+            { id: "c", label: "Кошка / небольшие питомцы — важны тишина подъезда и ветклиника не далеко", meta: { petType: "cat" } },
+            { id: "d", label: "Несколько питомцев или крупная собака — максимум комфорта для всех", meta: { petType: "multi" }, scores: { family: 1, newbuild: 1 } },
+          ],
+        },
+        {
+          id: "q8legal",
+          text: "Хотели бы бесплатное юридическое сопровождение сделки при покупке квартиры с нашей поддержкой?",
+          answers: [
+            { id: "a", label: "Да, это было бы очень удобно", meta: { legalFree: "yes" }, scores: { family: 1, newbuild: 1, premium: 1 } },
+            { id: "b", label: "Интересно — расскажите, как это работает и на каких условиях", meta: { legalFree: "curious" } },
+            { id: "c", label: "Скорее нет, юриста уже подключаю самостоятельно", meta: { legalFree: "own" } },
+            { id: "d", label: "Пока не решил(а) — важнее сначала увидеть варианты квартир", meta: { legalFree: "later" } },
+          ],
+        },
+        {
+          id: "q9kids",
+          text: "Если в семье есть дети — какой у них возраст? (Чтобы подобрать сады, школы и кружки рядом с домом)",
+          answers: [
+            { id: "a", label: "Детей нет / не планируем в этой квартире", meta: { kids: "none" } },
+            { id: "b", label: "До 3 лет — в приоритете сады и спокойная среда", meta: { kids: "0-3" }, scores: { family: 2, newbuild: 1 } },
+            { id: "c", label: "4–10 лет — школы, секции, безопасные маршруты", meta: { kids: "4-10" }, scores: { family: 2, newbuild: 1 } },
+            { id: "d", label: "Подростки 11+ — транспорт, пространство, приватность", meta: { kids: "11plus" }, scores: { family: 1, center: 1 } },
+            { id: "e", label: "Разный возраст — нужен «комбо»-район под всех", meta: { kids: "mixed" }, scores: { family: 3, newbuild: 1 } },
+          ],
+        },
+        {
+          id: "q10layout",
+          text: "Как вы представляете «идеальную» планировку по духу, без привязки к конкретному ЖК?",
+          answers: [
+            { id: "a", label: "Просторная кухня-гостиная — сердце квартиры", meta: { layout: "open" }, scores: { newbuild: 2, family: 1 } },
+            { id: "b", label: "Изолированные комнаты — тишина и зоны для каждого", meta: { layout: "classic" }, scores: { family: 2, center: 1 } },
+            { id: "c", label: "Евроформат + отдельный кабинет / мастер-спальня", meta: { layout: "euro" }, scores: { premium: 2, newbuild: 1 } },
+            { id: "d", label: "Гибко: главное — свет, хранение и «воздух» в планировке", meta: { layout: "flex" } },
+          ],
+        },
+        {
+          id: "q11size",
+          text: "Какой масштаб квартиры ощущается для вас «просто идеально»?",
+          answers: [
+            { id: "a", label: "До 45–52 м² — умная планировка и минимум лишнего", meta: { sizeDream: "s" }, scores: { compact: 3 } },
+            { id: "b", label: "52–75 м² — комфортная двушка или уютная трёшка", meta: { sizeDream: "m" }, scores: { family: 2, newbuild: 1 } },
+            { id: "c", label: "75–100 м² — много воздуха и сценариев для жизни", meta: { sizeDream: "l" }, scores: { family: 1, premium: 2 } },
+            { id: "d", label: "100+ м² или индивидуальный запрос под образ жизни", meta: { sizeDream: "xl" }, scores: { premium: 3, center: 1 } },
+          ],
+        },
+        {
+          id: "q12vibe",
+          text: "Одним приоритетом — что для вас важнее всего в будущей квартире?",
+          answers: [
+            { id: "a", label: "Свет и виды из окон — хочется «картинку» каждый день", meta: { vibe: "light" }, scores: { premium: 2, newbuild: 1 } },
+            { id: "b", label: "Тишина и акустика — отдых без городского гула", meta: { vibe: "quiet" }, scores: { family: 2, center: 1 } },
+            { id: "c", label: "Близость к парку, набережной или лесопарку", meta: { vibe: "green" }, scores: { family: 2, newbuild: 1 } },
+            { id: "d", label: "Статусный подъезд, сервис дома и ощущение «уровня»", meta: { vibe: "status" }, scores: { premium: 2, center: 2 } },
+          ],
+        },
+      ];
+
+      const RESULTS = {
+        compact: {
+          icon: "🏙",
+          title: "Компакт в удобной локации",
+          desc: "Вам близки рациональная площадь, транспортная доступность и понятный бюджет — студия или евродвушка в перспективном ЖК или аккуратная вторичка у метро/магистрали. Такой формат хорошо стыкуется с удалённым сопровождением: документы и этапы можно выстроить прозрачно, без лишних визитов.",
+          tags: ["Старт в собственность", "Новосибирск и объекты под задачу"],
+          legal: "На вторичке особенно важна проверка истории объекта и «цепочки» — здесь как раз помогает юридическое сопровождение сделки.",
+        },
+        family: {
+          icon: "🏠",
+          title: "Семейная квартира «на вырост»",
+          desc: "В приоритете комнаты, инфраструктура для детей и предсказуемый быт. Это могут быть новостройки с просторным планировочным решением или вторичка в проверенном районе. Подберём варианты в Новосибирске с учётом школ, садов и логистики.",
+          tags: ["2–3 комнаты", "Район под образование и отдых"],
+          legal: "В семейных сделках мы заранее закрываем риски по маткапиталу, согласиям и регистрации — чтобы переезд не затягивался из‑за формальностей.",
+        },
+        newbuild: {
+          icon: "✨",
+          title: "Новостройка с инфраструктурой",
+          desc: "Вам откликается современный дом: охраняемый двор, паркинг, коммерция на первых этажах. Поможем сравнить застройщиков по срокам, ипотечным программам и реальной готовности комплекса — в том числе дистанционно, если вы не в городе.",
+          tags: ["ЖК под ваш сценарий", "Ипотека и бронирование"],
+          legal: "Договор долевого участия и переход на ключи — этапы, где юридический контроль экономит нервы и деньги: условия, штрафы, обременения.",
+        },
+        center: {
+          icon: "🎯",
+          title: "Локация «в сердце города»",
+          desc: "Для вас важна близость к центру событий, работе и привычному ритму. Это может быть вторичка в историческом квартале или новый комплекс в плотной застройке — подберём баланс цены и вида из окна.",
+          tags: ["Центр и ближайшие кольца", "Инвестиции и ликвидность"],
+          legal: "В плотной застройке ценится юридическая «рентгенография» объекта: сервитуты, перепланировки, доли — всё проверяется до брони.",
+        },
+        premium: {
+          icon: "🌟",
+          title: "Простор и статус",
+          desc: "Вы смотрите в сторону премиальной площади, панорам, редких планировок или элитных комплексов. Фокус — на качестве отделки, приватности и сервисе дома. Персональный подбор с закрытыми предложениями и аккуратной презентацией объектов.",
+          tags: ["Премиум-сегмент", "Индивидуальный подбор"],
+          legal: "На дорогих объектах критичны детали в ДКП и допсоглашениях, эскроу и налоговые нюансы — сопровождение ведётся с позиции высшего юридического образования.",
+        },
+      };
+
+      const TOTAL = QUESTIONS.length;
+      /** @type {Answer[]} */
+      let history = [];
+      let step = 0;
+      /** @type {Record<string, number>} */
+      const scores = { compact: 0, family: 0, newbuild: 0, center: 0, premium: 0 };
+      /** @type {Record<string, string | boolean | undefined>} */
+      let meta = {};
+
+      const el = (id) => document.getElementById(id);
+
+      function showScreen(name) {
+        el("screen-start").classList.toggle("hidden", name !== "start");
+        el("screen-quiz").classList.toggle("hidden", name !== "quiz");
+        el("screen-result").classList.toggle("hidden", name !== "result");
+      }
+
+      /** Логин Telegram без @ — подставьте свой. */
+      const TELEGRAM_USERNAME = "your_username";
+
+      function telegramConsultUrl(body) {
+        const u = TELEGRAM_USERNAME.replace(/^@/, "").trim();
+        if (!u || u === "your_username") {
+          return "https://t.me/";
+        }
+        return "https://t.me/" + u + "?text=" + encodeURIComponent(body);
+      }
+
+      /** Подпись при n уже данных ответах (0…11), на экране вопроса n+1 */
+      const DREAM_LABELS = [
+        "Квартира мечты в лёгком тумане — с каждым ответом контур проясняется",
+        "Прояснился ориентир по бюджету",
+        "Видно, кто наполнит пространство жизнью",
+        "Локация — город в окне начинает дышать",
+        "Новостройка или вторичка — плоскость сценария",
+        "Сроки — появилась ось времени",
+        "Финансы сделки — детали плотнее",
+        "Питомцы и быт — маршруты рядом с домом",
+        "Юридический комфорт — безопасный контур",
+        "Дети — сады, школы и кружки в фокусе",
+        "Планировка — комнаты встают на свои места",
+        "Метраж — масштаб почти осязаем",
+        "Финальный штрих: настроение и главный приоритет",
+      ];
+      const DREAM_LABEL_DONE = "Образ сложился — осталось подобрать объекты и встретиться";
+
+      /** @param {string} uid уникальный префикс id в SVG */
+      function getDreamMarkup(uid) {
+        const p = String(uid).replace(/[^a-z0-9]/gi, "_");
+        const bg = p + "_bg";
+        const win = p + "_win";
+        const out = p + "_out";
+        return (
+          '<div class="dream-inner">' +
+          '<p class="dream-label" data-dream-label></p>' +
+          '<div class="dream-frame">' +
+          '<div class="dream-mist" data-dream-mist></div>' +
+          '<svg class="dream-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          "<defs>" +
+          '<linearGradient id="' +
+          bg +
+          '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3850"/><stop offset="1" stop-color="#0a0e14"/></linearGradient>' +
+          '<linearGradient id="' +
+          win +
+          '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="1" stop-color="#c9a962" stop-opacity="0.35"/></linearGradient>' +
+          '<linearGradient id="' +
+          out +
+          '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a3d"/><stop offset="1" stop-color="#0d121c"/></linearGradient>' +
+          "</defs>" +
+          '<rect width="320" height="180" fill="url(#' +
+          bg +
+          ')"/>' +
+          '<g class="dream-layer" data-dream-layer><path d="M48 168 L272 168" stroke="#c9a962" stroke-width="2" stroke-opacity="0.55" stroke-linecap="round"/></g>' +
+          '<g class="dream-layer" data-dream-layer><path d="M52 168 L52 78 L268 78 L268 168" fill="none" stroke="#4a5f78" stroke-width="1.5" stroke-opacity="0.7"/></g>' +
+          '<g class="dream-layer" data-dream-layer><polygon points="52,168 52,78 268,78 268,168" fill="#151d2a" fill-opacity="0.55"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="92" y="92" width="136" height="76" rx="2" fill="none" stroke="#8a9cb0" stroke-width="2" stroke-opacity="0.85"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="96" y="96" width="128" height="68" rx="1" fill="url(#' +
+          win +
+          ')" fill-opacity="0.5"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="96" y="118" width="128" height="46" fill="url(#' +
+          out +
+          ')" fill-opacity="0.92"/><line x1="128" y1="96" x2="128" y2="164" stroke="#0a0e14" stroke-opacity="0.2" stroke-width="1"/><line x1="160" y1="96" x2="160" y2="164" stroke="#0a0e14" stroke-opacity="0.15" stroke-width="1"/><line x1="192" y1="96" x2="192" y2="164" stroke="#0a0e14" stroke-opacity="0.2" stroke-width="1"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="102" y="104" width="10" height="6" fill="#f5e6b0" fill-opacity="0.7"/><rect x="118" y="108" width="8" height="5" fill="#f5e6b0" fill-opacity="0.5"/><rect x="178" y="106" width="9" height="6" fill="#f5e6b0" fill-opacity="0.65"/><rect x="200" y="110" width="7" height="4" fill="#f5e6b0" fill-opacity="0.45"/><rect x="210" y="124" width="8" height="5" fill="#f5e6b0" fill-opacity="0.55"/></g>' +
+          '<g class="dream-layer" data-dream-layer><line x1="160" y1="78" x2="160" y2="62" stroke="#c9a962" stroke-opacity="0.6" stroke-width="1.5"/><circle cx="160" cy="56" r="10" fill="#f0d99a" fill-opacity="0.85"/><circle cx="160" cy="56" r="14" fill="#c9a962" fill-opacity="0.15"/></g>' +
+          '<g class="dream-layer" data-dream-layer><ellipse cx="72" cy="152" rx="14" ry="22" fill="#2d5a40" fill-opacity="0.85"/><path d="M72 130 L66 118 L78 118 Z" fill="#3d7a50" fill-opacity="0.9"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="188" y="132" width="62" height="22" rx="3" fill="#2a3444" fill-opacity="0.9"/><rect x="194" y="128" width="50" height="8" rx="2" fill="#3d4d62" fill-opacity="0.85"/></g>' +
+          '<g class="dream-layer" data-dream-layer><ellipse cx="160" cy="162" rx="72" ry="10" fill="#c9a962" fill-opacity="0.12"/></g>' +
+          '<g class="dream-layer" data-dream-layer><rect x="38" y="108" width="22" height="60" rx="1" fill="#1e2838" fill-opacity="0.88"/><circle cx="49" cy="118" r="3" fill="#f5e6b0" fill-opacity="0.5"/><path d="M258 96 L264 88 L270 96 L266 102 Z" fill="#f0d99a" fill-opacity="0.9"/></g>' +
+          "</svg></div></div>"
+        );
+      }
+
+      /** @param {HTMLElement} host @param {number} answeredCount сколько ответов уже дано (0…12) @param {{ complete?: boolean }} [opts] */
+      function updateDreamStage(host, answeredCount, opts) {
+        if (!host) return;
+        const mist = host.querySelector("[data-dream-mist]");
+        const cap = host.querySelector("[data-dream-label]");
+        const layers = host.querySelectorAll("[data-dream-layer]");
+        const total = layers.length;
+        if (opts && opts.complete) {
+          layers.forEach(function (layer) {
+            layer.classList.add("is-on");
+            layer.classList.remove("dream-pulse");
+          });
+          if (mist) mist.style.opacity = "0.04";
+          if (cap) cap.textContent = DREAM_LABEL_DONE;
+          host.dataset.dreamN = String(total);
+          return;
+        }
+        const n = Math.max(0, Math.min(answeredCount, total));
+        const prev = Number(host.dataset.dreamN || "-1");
+        host.dataset.dreamN = String(n);
+        layers.forEach(function (layer, i) {
+          const on = i < n;
+          layer.classList.toggle("is-on", on);
+          layer.classList.remove("dream-pulse");
+          if (on && n > prev && i === n - 1) {
+            requestAnimationFrame(function () {
+              layer.classList.add("dream-pulse");
+              window.setTimeout(function () {
+                layer.classList.remove("dream-pulse");
+              }, 900);
+            });
+          }
+        });
+        if (mist) {
+          const m = Math.max(0.06, 1 - (n / Math.max(1, total)) * 0.94);
+          mist.style.opacity = String(m);
+        }
+        if (cap) {
+          cap.textContent = DREAM_LABELS[Math.min(n, 11)];
+        }
+      }
+
+      function ensureQuizDream() {
+        const host = el("quiz-illu");
+        if (!host.querySelector(".dream-inner")) {
+          host.innerHTML = getDreamMarkup("quiz");
+          host.dataset.dreamN = "-1";
+        }
+      }
+
+      function recomputeFromHistory() {
+        Object.keys(scores).forEach((k) => {
+          scores[k] = 0;
+        });
+        meta = {};
+        history.forEach((ans) => {
+          if (ans.scores) {
+            Object.entries(ans.scores).forEach(([k, v]) => {
+              if (scores[k] !== undefined && typeof v === "number") scores[k] += v;
+            });
+          }
+          if (ans.meta) Object.assign(meta, ans.meta);
+        });
+        step = history.length;
+      }
+
+      function setProgress() {
+        const pct = Math.round(((step + 1) / TOTAL) * 100);
+        el("progress-bar").style.width = pct + "%";
+        el("progress-text").textContent = step + 1 + " из " + TOTAL;
+        el("progress-pct").textContent = pct + "%";
+        el("progress-root").setAttribute("aria-valuenow", String(pct));
+        el("quiz-step-label").textContent = "Вопрос " + (step + 1);
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[step];
+        el("question-text").textContent = q.text;
+        ensureQuizDream();
+        updateDreamStage(el("quiz-illu"), step);
+        const root = el("options-root");
+        root.innerHTML = "";
+        q.answers.forEach((a) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "option";
+          b.textContent = a.label;
+          b.addEventListener("click", () => onPick(a));
+          root.appendChild(b);
+        });
+        setProgress();
+        const back = el("btn-back");
+        back.disabled = false;
+        back.textContent = step === 0 ? "← На стартовый экран" : "← Изменить предыдущий ответ";
+      }
+
+      function onPick(answer) {
+        history.push(answer);
+        recomputeFromHistory();
+        if (step >= TOTAL) {
+          finishQuiz();
+          return;
+        }
+        renderQuestion();
+      }
+
+      function goBack() {
+        if (step === 0) {
+          history = [];
+          recomputeFromHistory();
+          showScreen("start");
+          return;
+        }
+        history.pop();
+        recomputeFromHistory();
+        renderQuestion();
+      }
+
+      function kidsLine() {
+        const k = meta.kids;
+        if (!k || k === "none") return "";
+        const map = {
+          "0-3": "В фокусе — ясли и сады поблизости, спокойные дворы и логистика «коляски до подъезда».",
+          "4-10": "Подстроим подбор под школы, кружки и безопасные пешие маршруты — без лишней суеты в расписании.",
+          "11plus": "Учтём транспорт, приватность комнат и «взрослую» инфраструктуру рядом с домом.",
+          mixed: "Комбо-возраст: важен район, где одновременно удобно и малышам, и школьникам.",
+        };
+        return map[k] || "";
+      }
+
+      function layoutLine() {
+        const x = meta.layout;
+        if (!x) return "";
+        const map = {
+          open: "Планировка: кухня-гостиная как центр жизни — подберём объекты с удачной геометрией и светом.",
+          classic: "Планировка: изолированные комнаты — посмотрим варианты с тишиной и зонированием под семью.",
+          euro: "Планировка: евро + кабинет/мастер — вытащим из базы именно «редкие» кирпичи.",
+          flex: "Планировка: гибко — приоритет света, хранения и ощущения «воздуха», а не шаблон.",
+        };
+        return map[x] || "";
+      }
+
+      function sizeLine() {
+        const x = meta.sizeDream;
+        if (!x) return "";
+        const map = {
+          s: "Метраж: компактно, но умно — студии и евро с продуманными нишами и гардеробными зонами.",
+          m: "Метраж: «золотая середина» 52–75 м² — баланс комнат, кухни и кладовых под реальный быт.",
+          l: "Метраж: простор 75–100 м² — для сценариев с гостями, хобби и отдельными зонами отдыха.",
+          xl: "Метраж: 100+ м² или индивидуально — сузим выдачу до действительно редких лотов.",
+        };
+        return map[x] || "";
+      }
+
+      function vibeLine() {
+        const x = meta.vibe;
+        if (!x) return "";
+        const map = {
+          light: "Настроение: свет и виды — выстроим подбор по экспозиции, этажности и «раме» из окна.",
+          quiet: "Настроение: тишина — отсечём шумные фасады и неудачные дворы, оставим спокойные линии.",
+          green: "Настроение: зелень рядом — приоритет парков, набережных и прогулочных контуров.",
+          status: "Настроение: сервис и статус дома — внимание к парадным, консьержам и качеству среды.",
+        };
+        return map[x] || "";
+      }
+
+      function petsExtra() {
+        const p = meta.petType;
+        if (p === "dog" || p === "multi") {
+          return " С питомцами: заложим в подбор близость площадок для выгула, парковых маршрутов и сетку зоомагазинов с ветклиниками — чтобы каждодневный ритуал был удобным.";
+        }
+        if (p === "cat") {
+          return " С кошкой: приоритет спокойного подъезда, аккуратных парадных и адекватной «ветеринарной» доступности в шаговой доступности.";
+        }
+        return "";
+      }
+
+      function legalTail() {
+        const lf = meta.legalFree;
+        if (lf === "yes" || lf === "curious") {
+          return " Отдельно на консультации разберём, как может выглядеть бесплатное юридическое сопровождение сделки в вашем сценарии — без давления и скрытых пунктов.";
+        }
+        return "";
+      }
+
+      function buildDreamHtml() {
+        const parts = [kidsLine(), layoutLine(), sizeLine(), vibeLine()].filter(Boolean);
+        const pet = petsExtra();
+        const legal = legalTail();
+        const core = parts.join(" ");
+        if (!core && !pet && !legal) return "";
+        const head = core
+          ? "<strong>Ваш сценарий — в одном абзаце</strong>" + core
+          : "";
+        return (head + pet + legal).trim();
+      }
+
+      function finishQuiz() {
+        const max = Math.max(
+          scores.compact,
+          scores.family,
+          scores.newbuild,
+          scores.center,
+          scores.premium
+        );
+        const tieOrder = ["premium", "center", "newbuild", "family", "compact"];
+        const best = tieOrder.find((k) => scores[k] === max) || "family";
+        const r = RESULTS[best] || RESULTS.family;
+        const rh = el("result-hero");
+        rh.className = "result-hero dream-wrap dream-wrap--complete";
+        rh.dataset.dreamN = "-1";
+        rh.innerHTML = getDreamMarkup("res");
+        updateDreamStage(rh, TOTAL, { complete: true });
+        el("result-icon").textContent = r.icon;
+        el("result-title").textContent = r.title;
+        el("result-desc").textContent = r.desc;
+        const dreamEl = el("result-dream");
+        const dreamHtml = buildDreamHtml();
+        if (dreamHtml) {
+          dreamEl.innerHTML = dreamHtml;
+          dreamEl.classList.remove("hidden");
+        } else {
+          dreamEl.innerHTML = "";
+          dreamEl.classList.add("hidden");
+        }
+        const tags = el("result-tags");
+        tags.innerHTML = "";
+        r.tags.forEach((t) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = t;
+          tags.appendChild(span);
+        });
+        if (meta.petType === "dog" || meta.petType === "multi") {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = "Питомцы: выгул и зооинфраструктура";
+          tags.appendChild(span);
+        } else if (meta.petType === "cat") {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = "Питомцы: тишина и ветсервис рядом";
+          tags.appendChild(span);
+        }
+        let legalText = r.legal;
+        if (meta.legalFree === "yes" || meta.legalFree === "curious") {
+          legalText +=
+            " Вы отметили интерес к бесплатному юридическому сопровождению — на звонке коротко объясним модель и границы ответственности.";
+        }
+        el("result-legal").innerHTML = "<strong>Юридическое сопровождение.</strong> " + legalText;
+        showScreen("result");
+        syncTelegramLink();
+      }
+
+      function syncTelegramLink() {
+        const lines = [
+          "Здравствуйте! Хочу консультацию по квизу «Какая квартира вам подходит».",
+          el("result-title").textContent ? "Профиль: " + el("result-title").textContent + "." : "",
+        ];
+        const bits = [kidsLine(), layoutLine(), sizeLine(), vibeLine()].filter(Boolean).join(" ");
+        if (bits) lines.push(bits.slice(0, 280) + (bits.length > 280 ? "…" : ""));
+        if (meta.petType && meta.petType !== "none") lines.push("Питомцы: " + meta.petType + ".");
+        el("btn-cta").href = telegramConsultUrl(lines.filter(Boolean).join("\n"));
+      }
+
+      function resetQuiz() {
+        history = [];
+        recomputeFromHistory();
+        const qz = el("quiz-illu");
+        if (qz) qz.dataset.dreamN = "-1";
+      }
+
+      el("btn-start").addEventListener("click", () => {
+        resetQuiz();
+        showScreen("quiz");
+        renderQuestion();
+      });
+
+      el("btn-back").addEventListener("click", goBack);
+
+      el("btn-retry").addEventListener("click", () => {
+        resetQuiz();
+        showScreen("start");
+      });
+
+      const catalogUrl = "#podbor";
+      el("btn-cta").href = telegramConsultUrl(
+        "Здравствуйте! Хочу консультацию по квизу «Какая квартира вам подходит»."
+      );
+      el("btn-cta").setAttribute("target", "_blank");
+      el("btn-cta").setAttribute("rel", "noopener noreferrer");
+      el("btn-details").href = catalogUrl;
+    })();
+  </script>
+</body>
+</html>

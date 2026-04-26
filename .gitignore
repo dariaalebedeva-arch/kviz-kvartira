@@ -1,0 +1,20 @@
+# ОС
+Thumbs.db
+.DS_Store
+Desktop.ini
+*~
+*.swp
+*.tmp
+
+# IDE / редакторы
+.idea/
+.vscode/
+*.code-workspace
+.cursor/
+
+# Логи и кэш
+*.log
+npm-debug.log*
+
+# Вложенный черновик с отдельной историей Git (уберите эту строку, если папка нужна в репозитории)
+QuizKvartira/
